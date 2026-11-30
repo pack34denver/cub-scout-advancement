@@ -4,6 +4,37 @@ import type { AdventureRequirements, Scout } from "./parser";
 import { useRef, useState } from "react";
 import type { JSX } from "react";
 import QRCode from "react-qr-code";
+import { useReactToPrint } from "react-to-print";
+
+interface PrintScoutButtonProps {
+  cardRef: React.RefObject<HTMLDivElement | null>;
+  scoutName: string;
+}
+
+const PrintScoutButton = ({ cardRef, scoutName }: PrintScoutButtonProps) => {
+  const handlePrint = useReactToPrint({
+    contentRef: cardRef,
+    documentTitle: `${scoutName.replace(/\s+/g, "_")}_advancement`,
+  });
+
+  return (
+    <button
+      type="button"
+      onClick={() => handlePrint()}
+      style={{
+        padding: "0.35rem 0.75rem",
+        margin: 0,
+        fontSize: "0.85rem",
+        lineHeight: 1.2,
+        alignSelf: "center",
+        flexShrink: 0,
+        cursor: "pointer",
+      }}
+    >
+      🖨️ Print
+    </button>
+  );
+};
 
 interface CsvLoaderButtonProps {
   onFileLoaded: (csvText: string) => void;
@@ -80,7 +111,16 @@ export default function App() {
   const [scouts, setScouts] = useState<Scout[] | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const scoutCardRefs = useRef<
+    Record<string, React.RefObject<HTMLDivElement | null>>
+  >({});
 
+  const getScoutCardRef = (key: string) => {
+    if (!scoutCardRefs.current[key]) {
+      scoutCardRefs.current[key] = { current: null };
+    }
+    return scoutCardRefs.current[key];
+  };
   const handleFileLoaded = async (csvText: string) => {
     try {
       setLoading(true);
@@ -275,7 +315,7 @@ export default function App() {
                     e.target.style.display = "none";
                   }}
                 />
-                Den / Rank: {rank} ({denScouts.length} scouts)
+                {rank} ({denScouts.length} scouts)
               </h2>
 
               <div
@@ -287,9 +327,13 @@ export default function App() {
                 }}
               >
                 {denScouts.map((scout, sIdx) => {
+                  const scoutKey = `${rank}-${scout.name}-${sIdx}`;
+                  const cardRef = getScoutCardRef(scoutKey);
                   return (
                     <div
-                      key={sIdx}
+                      key={scoutKey}
+                      ref={cardRef}
+                      className="scout-card"
                       style={{
                         background: "#ffffff",
                         border: "1px solid #cbd5e0",
@@ -302,42 +346,57 @@ export default function App() {
                         style={{
                           display: "flex",
                           alignItems: "center",
-                          gap: "10px",
+                          justifyContent: "space-between",
+                          gap: "12px",
                           borderBottom: "2px solid var(--primary, #2b6cb0)",
                           paddingBottom: "0.5rem",
                           marginBottom: "1rem",
                         }}
                       >
-                        <img
-                          src={denLogoPath}
-                          alt=""
+                        <div
                           style={{
-                            width: "32px",
-                            height: "32px",
-                            objectFit: "contain",
-                          }}
-                          onError={(e: any) => {
-                            e.target.style.display = "none";
-                          }}
-                        />
-                        <h3
-                          style={{
-                            margin: 0,
-                            fontSize: "1.2rem",
-                            color: "var(--primary, #2b6cb0)",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "10px",
+                            minWidth: 0,
                           }}
                         >
-                          Scout: {scout.name}{" "}
-                          <span
+                          <img
+                            src={denLogoPath}
+                            alt=""
                             style={{
-                              fontSize: "0.9rem",
-                              fontWeight: "normal",
-                              color: "#718096",
+                              width: "32px",
+                              height: "32px",
+                              objectFit: "contain",
+                              flexShrink: 0,
+                            }}
+                            onError={(e: any) => {
+                              e.target.style.display = "none";
+                            }}
+                          />
+                          <h3
+                            style={{
+                              margin: 0,
+                              fontSize: "1.2rem",
+                              lineHeight: 1.2,
+                              color: "var(--primary, #2b6cb0)",
                             }}
                           >
-                            (Rank: {scout.nextRank})
-                          </span>
-                        </h3>
+                            {scout.name}{" "}
+                            <span
+                              style={{
+                                fontSize: "0.9rem",
+                                fontWeight: "normal",
+                                color: "#718096",
+                              }}
+                            ></span>
+                          </h3>
+                        </div>
+
+                        <PrintScoutButton
+                          cardRef={cardRef}
+                          scoutName={scout.name}
+                        />
                       </div>
 
                       {/* Pending / In Progress Adventures */}
@@ -377,6 +436,7 @@ export default function App() {
                               return (
                                 <div
                                   key={aIdx}
+                                  className="adventure-card"
                                   style={{
                                     background: "#f8f9fa",
                                     border: "1px solid #e2e8f0",
@@ -468,6 +528,7 @@ export default function App() {
                               return (
                                 <div
                                   key={aIdx}
+                                  className="adventure-card"
                                   style={{
                                     background: "#f8f9fa",
                                     border: "1px solid #e2e8f0",
@@ -534,6 +595,7 @@ export default function App() {
                               return (
                                 <div
                                   key={aIdx}
+                                  className="adventure-card"
                                   style={{
                                     background: "#f8f9fa",
                                     border: "1px solid #e2e8f0",
