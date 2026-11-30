@@ -1,5 +1,5 @@
 import "./App.css";
-import { loadRequirements, loadAdvancement, parseAdvancement } from "./parser";
+import { loadAdvancement, parseAdvancement } from "./parser";
 import type { AdventureRequirements, Scout } from "./parser";
 import { useRef, useState } from "react";
 import type { JSX } from "react";
@@ -209,10 +209,7 @@ export default function App() {
     >
       <header style={{ marginBottom: "2rem", textAlign: "center" }}>
         <h1>⚜️ Cub Scout Advancement Reporting</h1>
-        <p style={{ color: "#666" }}>
-          Choose a Scoutbook-generated CSV file below to generate your
-          advancement reports.
-        </p>
+        <p>Transform Scoutbook-generated CSV files into advancement reports.</p>
       </header>
 
       {!scouts && (
@@ -571,19 +568,76 @@ export default function App() {
             borderRadius: "8px",
           }}
         >
-          <h3>System Knowledge Base</h3>
-          <p style={{ fontSize: "0.9rem", color: "#4a5568" }}>
-            This system knows about:
-          </p>
+          <h3>Instructions</h3>
           <ul style={{ fontSize: "0.9rem", color: "#4a5568" }}>
-            {Object.entries(loadRequirements()).map(([den, adventures]) => (
-              <li key={den}>
-                {Object.keys(adventures).length} adventures for the {den} Den
-              </li>
-            ))}
+            <li>
+              In Scoutbook, open{" "}
+              <a
+                href="https://advancements.scouting.org/reports#custom"
+                target="_blank"
+              >
+                Reports Custom Reports
+              </a>
+              .
+            </li>
+            <li>
+              Click "+ New Report", and then select "New Custom Report (Report
+              Builder)".
+            </li>
+            <li>
+              Include from Settings: "Show Empty Requirements", "Show
+              Requirement Descriptions", "Show CS Adventure Requirements", "Show
+              Next Rank".
+            </li>
+            <li>
+              Include from Selections: "Rank Status", "Rank Requirements",
+              "Required Adventures", "Elective Adventures".
+            </li>
+            <li>Include the Scouts that you'd like to get a report for.</li>
+            <li>
+              Save under a "Report Title" you'd remember, and Run (if it fails,
+              try selecting fewer scouts/just one Den)
+            </li>
+            <li>
+              Once the report is generated, download the CSV version, and upload
+              it here.
+            </li>
           </ul>
+          <figure style={{ margin: "1.25rem 0 0 0", textAlign: "center" }}>
+            <img
+              src={
+                new URL("./assets/img/report-options.png", import.meta.url).href
+              }
+              alt="Scoutbook Custom Report Builder settings and selection checkboxes"
+              style={{
+                maxWidth: "100%",
+                height: "auto",
+                borderRadius: "6px",
+                border: "1px solid #cbd5e0",
+              }}
+            />
+          </figure>
         </section>
       )}
+      <footer
+        style={{
+          marginTop: "auto",
+          paddingTop: "2.5rem",
+          paddingBottom: "1rem",
+          textAlign: "center",
+          fontSize: "0.85rem",
+          color: "#718096",
+        }}
+      >
+        Made with ⚜️ in CO - Data is fully processed on your browser -{" "}
+        <a
+          href="https://github.com/pack34denver/cub-scout-advancement"
+          target="_blank"
+          style={{ textDecoration: "none" }}
+        >
+          🤖 see source
+        </a>
+      </footer>
     </div>
   );
 }
