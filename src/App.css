@@ -184,40 +184,32 @@
 }
 
 @media print {
-    @page {
-        margin: 0.5in;
+  @page {
+    size: letter;
+    margin: 0.5in;
+  }
 
-        @top-left {
-            content: none;
-        }
-        @top-center {
-            content: none;
-        }
-        @top-right {
-            content: none;
-        }
-        @bottom-left {
-            content: none;
-        }
-        @bottom-center {
-            content: none;
-        }
-        @bottom-right {
-            content: none;
-        }
-    }
+  .den-scout-print-item + .den-scout-print-item {
+    break-before: page;
+    page-break-before: always;
+  }
 
-    .adventure-card {
-        break-inside: avoid;
-        page-break-inside: avoid;
-    }
+  .scout-card {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
 
-    .scout-card {
-        border: none !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-    }
-    button {
-        display: none !important;
-    }
+  .adventure-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .den-print-batch .adventure-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  button {
+    display: none !important;
+  }
 }

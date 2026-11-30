@@ -1,7 +1,7 @@
 import "./App.css";
 import { loadAdvancement, parseAdvancement } from "./parser";
 import type { AdventureRequirements, Scout } from "./parser";
-import { useRef, useState } from "react";
+import { useRef, useState, useLayoutEffect } from "react";
 import type { JSX } from "react";
 import QRCode from "react-qr-code";
 import { useReactToPrint } from "react-to-print";
@@ -33,6 +33,141 @@ const PrintScoutButton = ({ cardRef, scoutName }: PrintScoutButtonProps) => {
     >
       🖨️ Print
     </button>
+  );
+};
+
+// US Letter is 11in tall. With 0.5in top + 0.5in bottom margins = 10in printable height.
+// At standard 96 CSS px/in, 10in ≈ 960px (adjust buffer if your DPI scaling differs).
+const PRINTABLE_PAGE_HEIGHT_PX = 960;
+const SAFETY_BUFFER_PX = 24;
+const COLUMNS_PER_ROW = 3;
+
+interface PrintDenButtonProps {
+  rank: string;
+  denScouts: Scout[];
+  denLogoPath: string;
+  getCardRef: (
+    scout: Scout,
+    idx: number,
+  ) => React.RefObject<HTMLDivElement | null>;
+}
+
+const PrintDenButton = ({
+  rank,
+  denScouts,
+  denLogoPath,
+  getCardRef,
+}: PrintDenButtonProps) => {
+  const denPrintRef = useRef<HTMLDivElement>(null);
+  const scoutItemRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const hasTriggeredPrintRef = useRef(false);
+  const [spacerHeights, setSpacerHeights] = useState<number[]>([]);
+  const [isPreparingPrint, setIsPreparingPrint] = useState(false);
+
+  const handlePrintDen = useReactToPrint({
+    contentRef: denPrintRef,
+    documentTitle: `${rank.replace(/\s+/g, "_")}_den_advancement`,
+    onAfterPrint: () => {
+      hasTriggeredPrintRef.current = false;
+      setIsPreparingPrint(false);
+      setSpacerHeights([]);
+    },
+  });
+
+  useLayoutEffect(() => {
+    if (!isPreparingPrint || hasTriggeredPrintRef.current) return;
+
+    hasTriggeredPrintRef.current = true;
+    const frameId = requestAnimationFrame(() => {
+      handlePrintDen();
+    });
+
+    return () => cancelAnimationFrame(frameId);
+  }, [isPreparingPrint, spacerHeights, handlePrintDen]);
+
+  const handleClick = () => {
+    const nextSpacers = denScouts.map((_, idx) => {
+      const el = scoutItemRefs.current[idx];
+      if (!el) return 0;
+
+      const contentHeightPx = el.getBoundingClientRect().height;
+      const estimatedPages = Math.max(
+        1,
+        Math.ceil(
+          (contentHeightPx + SAFETY_BUFFER_PX) / PRINTABLE_PAGE_HEIGHT_PX,
+        ),
+      );
+
+      return estimatedPages % 2 === 1 ? PRINTABLE_PAGE_HEIGHT_PX : 0;
+    });
+
+    hasTriggeredPrintRef.current = false;
+    setSpacerHeights(nextSpacers);
+    setIsPreparingPrint(true);
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={handleClick}
+        style={{
+          margin: 0,
+          padding: "0.35rem 0.75rem",
+          fontSize: "0.85rem",
+          lineHeight: 1.2,
+          flexShrink: 0,
+          cursor: "pointer",
+        }}
+      >
+        🖨️ Print Den ({denScouts.length})
+      </button>
+
+      {/* Positioned off-screen at Letter content width (8.5in - 2 * 0.5in = 7.5in) */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          left: "-99999px",
+          top: 0,
+          width: "7.5in",
+        }}
+      >
+        <div ref={denPrintRef} className="den-print-batch">
+          {denScouts.map((scout, idx) => {
+            const extraSpacerPx = spacerHeights[idx] || 0;
+
+            return (
+              <div
+                key={`${rank}-${scout.name}-${idx}`}
+                ref={(el) => {
+                  scoutItemRefs.current[idx] = el;
+                }}
+                className="den-scout-print-item"
+              >
+                <ScoutCard
+                  scout={scout}
+                  cardRef={getCardRef(scout, idx)}
+                  denLogoPath={denLogoPath}
+                  rank={rank}
+                  printThreeColGrid
+                />
+
+                {extraSpacerPx > 0 && (
+                  <div
+                    data-even-spacer="true"
+                    style={{
+                      height: `${extraSpacerPx}px`,
+                      width: "100%",
+                    }}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </>
   );
 };
 
@@ -107,6 +242,362 @@ const getAdventureImageFilename = (rank: string, advName: string): string => {
   ).href;
 };
 
+const AdventureTitle = ({
+  rank,
+  adventure,
+}: {
+  rank: string;
+  adventure: AdventureRequirements;
+}): JSX.Element => {
+  const advImgPath = getAdventureImageFilename(rank, adventure.name);
+  return (
+    <div
+      style={{
+        fontWeight: "bold",
+        marginBottom: "0.4em",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "flex-start",
+        gap: "0.5em",
+      }}
+    >
+      <img
+        src={advImgPath}
+        alt=""
+        style={{
+          width: "36px",
+          height: "36px",
+          objectFit: "contain",
+          flexShrink: 0,
+        }}
+      />
+      <span style={{ fontSize: "1.05rem", textAlign: "left" }}>
+        {adventure.name}
+      </span>
+    </div>
+  );
+};
+
+const AdventureQRCode = ({
+  adventure,
+}: {
+  adventure: AdventureRequirements;
+}): JSX.Element => {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        minWidth: "60px",
+      }}
+    >
+      <div
+        data-url={adventure.url}
+        style={{
+          width: "60px",
+          height: "60px",
+        }}
+      >
+        <QRCode
+          value={adventure.url}
+          size={60}
+          fgColor="#000000"
+          bgColor="#ffffff"
+        />
+      </div>
+      <a
+        href={adventure.url}
+        target="_blank"
+        rel="noreferrer"
+        style={{
+          fontSize: "0.65rem",
+          color: "#3182ce",
+          textDecoration: "none",
+          marginTop: "3px",
+          textAlign: "center",
+        }}
+      >
+        See adventure
+      </a>
+    </div>
+  );
+};
+
+interface AdventureCardProps {
+  rank: string;
+  adventure: AdventureRequirements;
+}
+
+const InProgressAdventureCard = ({
+  rank,
+  adventure,
+}: AdventureCardProps): JSX.Element => (
+  <div
+    className="adventure-card"
+    style={{
+      background: "#f8f9fa",
+      border: "1px solid #e2e8f0",
+      borderRadius: "6px",
+      padding: "0.75rem",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+      gap: "15px",
+    }}
+  >
+    <div style={{ flexGrow: 1, textAlign: "left" }}>
+      <AdventureTitle rank={rank} adventure={adventure} />
+      <div
+        style={{
+          margin: "0 0 6px 0",
+          fontSize: "0.85rem",
+          color: "#4a5568",
+        }}
+      >
+        {Object.entries(adventure.requirements).map((req) => (
+          <div
+            key={req[0]}
+            style={{
+              color: "#2d3748",
+              marginBottom: "3px",
+            }}
+          >
+            <strong>{req[0]}.</strong> {req[1]}
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <AdventureQRCode adventure={adventure} />
+  </div>
+);
+
+const AvailableElectiveCard = ({
+  rank,
+  adventure,
+}: AdventureCardProps): JSX.Element => (
+  <div
+    className="adventure-card"
+    style={{
+      background: "#f8f9fa",
+      border: "1px solid #e2e8f0",
+      borderRadius: "6px",
+      padding: "12px",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "stretch",
+      justifyContent: "space-between",
+      gap: "10px",
+    }}
+  >
+    <AdventureTitle rank={rank} adventure={adventure} />
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "center",
+      }}
+    >
+      <AdventureQRCode adventure={adventure} />
+    </div>
+  </div>
+);
+
+const CompletedAdventureCard = ({
+  rank,
+  adventure,
+}: AdventureCardProps): JSX.Element => (
+  <div
+    className="adventure-card"
+    style={{
+      background: "#f8f9fa",
+      border: "1px solid #e2e8f0",
+      borderRadius: "6px",
+      padding: "12px",
+      display: "flex",
+      alignItems: "center",
+      gap: "10px",
+    }}
+  >
+    <AdventureTitle rank={rank} adventure={adventure} />
+  </div>
+);
+
+interface ScoutCardProps {
+  scout: Scout;
+  cardRef: React.RefObject<HTMLDivElement | null>;
+  denLogoPath: string;
+  rank: string;
+  printThreeColGrid?: boolean;
+}
+
+const ScoutCard = ({
+  scout,
+  cardRef,
+  denLogoPath,
+  rank,
+  printThreeColGrid = false,
+}: ScoutCardProps): JSX.Element => {
+  const gridStyle = printThreeColGrid
+    ? {
+        display: "grid",
+        gridTemplateColumns: `repeat(${COLUMNS_PER_ROW}, minmax(0, 1fr))`,
+        gap: "12px",
+      }
+    : {
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+        gap: "12px",
+      };
+
+  const sectionTitleStyle = {
+    color: "#333",
+    margin: "0 0 0.5rem 0",
+    fontSize: "1rem",
+    borderBottom: "1px solid #eee",
+    paddingBottom: "3px",
+  };
+
+  const emptyTextStyle = {
+    fontSize: "0.85rem",
+    color: "#666",
+    fontStyle: "italic" as const,
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      className="scout-card"
+      style={{
+        background: "#ffffff",
+        border: "1px solid #cbd5e0",
+        borderRadius: "8px",
+        padding: "1.5rem",
+        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "12px",
+          borderBottom: "2px solid var(--primary, #2b6cb0)",
+          paddingBottom: "0.5rem",
+          marginBottom: "1rem",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            minWidth: 0,
+          }}
+        >
+          <img
+            src={denLogoPath}
+            alt=""
+            style={{
+              width: "32px",
+              height: "32px",
+              objectFit: "contain",
+              flexShrink: 0,
+            }}
+            onError={(e: any) => {
+              e.target.style.display = "none";
+            }}
+          />
+          <h3
+            style={{
+              margin: 0,
+              fontSize: "1.2rem",
+              lineHeight: 1.2,
+              color: "var(--primary, #2b6cb0)",
+            }}
+          >
+            {scout.name}{" "}
+            <span
+              style={{
+                fontSize: "0.9rem",
+                fontWeight: "normal",
+                color: "#718096",
+              }}
+            ></span>
+          </h3>
+        </div>
+
+        <PrintScoutButton cardRef={cardRef} scoutName={scout.name} />
+      </div>
+
+      {/* Pending / In Progress Adventures */}
+      <div className="adventure-section" style={{ marginBottom: "1.25rem" }}>
+        <h4 className="adventure-section-title" style={sectionTitleStyle}>
+          ⏳ In Progress
+        </h4>
+        {scout.inProgressAdventures.length === 0 ? (
+          <p style={{ ...emptyTextStyle, margin: "0 0 1rem 0" }}>
+            No adventures currently in progress.
+          </p>
+        ) : (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.75rem",
+              marginBottom: "1rem",
+            }}
+          >
+            {scout.inProgressAdventures.map((adv, aIdx) => (
+              <InProgressAdventureCard key={aIdx} rank={rank} adventure={adv} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Available Electives */}
+      <div className="adventure-section" style={{ marginBottom: "1.25rem" }}>
+        <h4 className="adventure-section-title" style={sectionTitleStyle}>
+          📌 Available Electives
+        </h4>
+        {scout.availableAdventures.length === 0 ? (
+          <p style={{ ...emptyTextStyle, margin: "0 0 1rem 0" }}>
+            No remaining available electives.
+          </p>
+        ) : (
+          <div
+            className="adventure-grid"
+            style={{ ...gridStyle, marginBottom: "1rem" }}
+          >
+            {scout.availableAdventures.map((adv, aIdx) => (
+              <AvailableElectiveCard key={aIdx} rank={rank} adventure={adv} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Completed Adventures */}
+      <div className="adventure-section">
+        <h4 className="adventure-section-title" style={sectionTitleStyle}>
+          🎉 Completed
+        </h4>
+        {scout.completedAdventures.length === 0 ? (
+          <p style={{ ...emptyTextStyle, margin: 0 }}>
+            No adventures completed yet.
+          </p>
+        ) : (
+          <div className="adventure-grid" style={gridStyle}>
+            {scout.completedAdventures.map((adv, aIdx) => (
+              <CompletedAdventureCard key={aIdx} rank={rank} adventure={adv} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export default function App() {
   const [scouts, setScouts] = useState<Scout[] | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -121,6 +612,7 @@ export default function App() {
     }
     return scoutCardRefs.current[key];
   };
+
   const handleFileLoaded = async (csvText: string) => {
     try {
       setLoading(true);
@@ -153,89 +645,6 @@ export default function App() {
         {} as Record<string, Scout[]>,
       )
     : {};
-
-  const AdventureTitle = ({
-    rank,
-    adventure,
-  }: {
-    rank: string;
-    adventure: AdventureRequirements;
-  }): JSX.Element => {
-    const advImgPath = getAdventureImageFilename(rank, adventure.name);
-    return (
-      <div
-        style={{
-          fontWeight: "bold",
-          marginBottom: "0.4em",
-          display: "flex",
-          alignItems: "center", // Vertically centers the image and text
-          justifyContent: "flex-start", // Aligns all content to the left
-          gap: "0.5em",
-        }}
-      >
-        <img
-          src={advImgPath}
-          alt=""
-          style={{
-            width: "36px",
-            height: "36px",
-            objectFit: "contain",
-            flexShrink: 0, // Prevents the image from squishing if text wraps
-          }}
-        />
-        <span style={{ fontSize: "1.05rem", textAlign: "left" }}>
-          {adventure.name}
-        </span>
-      </div>
-    );
-  };
-
-  const AdventureQRCode = ({
-    adventure,
-  }: {
-    adventure: AdventureRequirements;
-  }): JSX.Element => {
-    return (
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          minWidth: "60px",
-        }}
-      >
-        <div
-          data-url={adventure.url}
-          style={{
-            width: "60px",
-            height: "60px",
-          }}
-        >
-          <QRCode
-            value={adventure.url}
-            size={60}
-            fgColor="#000000"
-            bgColor="#ffffff"
-          />
-        </div>
-        <a
-          href={adventure.url}
-          target="_blank"
-          rel="noreferrer"
-          style={{
-            fontSize: "0.65rem",
-            color: "#3182ce",
-            textDecoration: "none",
-            marginTop: "3px",
-            textAlign: "center",
-          }}
-        >
-          See adventure
-        </a>
-      </div>
-    );
-  };
 
   return (
     <div
@@ -316,6 +725,14 @@ export default function App() {
                   }}
                 />
                 {rank} ({denScouts.length} scouts)
+                <PrintDenButton
+                  rank={rank}
+                  denScouts={denScouts}
+                  denLogoPath={denLogoPath}
+                  getCardRef={(_, sIdx) =>
+                    getScoutCardRef(`${rank}-${denScouts[sIdx].name}-${sIdx}`)
+                  }
+                />
               </h2>
 
               <div
@@ -330,290 +747,13 @@ export default function App() {
                   const scoutKey = `${rank}-${scout.name}-${sIdx}`;
                   const cardRef = getScoutCardRef(scoutKey);
                   return (
-                    <div
+                    <ScoutCard
                       key={scoutKey}
-                      ref={cardRef}
-                      className="scout-card"
-                      style={{
-                        background: "#ffffff",
-                        border: "1px solid #cbd5e0",
-                        borderRadius: "8px",
-                        padding: "1.5rem",
-                        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: "12px",
-                          borderBottom: "2px solid var(--primary, #2b6cb0)",
-                          paddingBottom: "0.5rem",
-                          marginBottom: "1rem",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "10px",
-                            minWidth: 0,
-                          }}
-                        >
-                          <img
-                            src={denLogoPath}
-                            alt=""
-                            style={{
-                              width: "32px",
-                              height: "32px",
-                              objectFit: "contain",
-                              flexShrink: 0,
-                            }}
-                            onError={(e: any) => {
-                              e.target.style.display = "none";
-                            }}
-                          />
-                          <h3
-                            style={{
-                              margin: 0,
-                              fontSize: "1.2rem",
-                              lineHeight: 1.2,
-                              color: "var(--primary, #2b6cb0)",
-                            }}
-                          >
-                            {scout.name}{" "}
-                            <span
-                              style={{
-                                fontSize: "0.9rem",
-                                fontWeight: "normal",
-                                color: "#718096",
-                              }}
-                            ></span>
-                          </h3>
-                        </div>
-
-                        <PrintScoutButton
-                          cardRef={cardRef}
-                          scoutName={scout.name}
-                        />
-                      </div>
-
-                      {/* Pending / In Progress Adventures */}
-                      <div style={{ marginBottom: "1.25rem" }}>
-                        <h4
-                          style={{
-                            color: "#333",
-                            margin: "0 0 0.5rem 0",
-                            fontSize: "1rem",
-                            borderBottom: "1px solid #eee",
-                            paddingBottom: "3px",
-                          }}
-                        >
-                          ⏳ In Progress
-                        </h4>
-                        {scout.inProgressAdventures.length === 0 ? (
-                          <p
-                            style={{
-                              fontSize: "0.85rem",
-                              color: "#666",
-                              fontStyle: "italic",
-                              margin: "0 0 1rem 0",
-                            }}
-                          >
-                            No adventures currently in progress.
-                          </p>
-                        ) : (
-                          <div
-                            style={{
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: "0.75rem",
-                              marginBottom: "1rem",
-                            }}
-                          >
-                            {scout.inProgressAdventures.map((adv, aIdx) => {
-                              return (
-                                <div
-                                  key={aIdx}
-                                  className="adventure-card"
-                                  style={{
-                                    background: "#f8f9fa",
-                                    border: "1px solid #e2e8f0",
-                                    borderRadius: "6px",
-                                    padding: "0.75rem",
-                                    display: "flex",
-                                    justifyContent: "space-between",
-                                    alignItems: "flex-start",
-                                    gap: "15px",
-                                  }}
-                                >
-                                  <div
-                                    style={{ flexGrow: 1, textAlign: "left" }}
-                                  >
-                                    <AdventureTitle
-                                      rank={rank}
-                                      adventure={adv}
-                                    />
-
-                                    {
-                                      <div
-                                        style={{
-                                          margin: "0 0 6px 0",
-                                          fontSize: "0.85rem",
-                                          color: "#4a5568",
-                                        }}
-                                      >
-                                        {Object.entries(adv.requirements).map(
-                                          (req) => (
-                                            <div
-                                              key={req[0]}
-                                              style={{
-                                                color: "#2d3748",
-                                                marginBottom: "3px",
-                                              }}
-                                            >
-                                              <strong>{req[0]}.</strong>{" "}
-                                              {req[1]}
-                                            </div>
-                                          ),
-                                        )}
-                                      </div>
-                                    }
-                                  </div>
-
-                                  <AdventureQRCode adventure={adv} />
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Available Electives */}
-                      <div style={{ marginBottom: "1.25rem" }}>
-                        <h4
-                          style={{
-                            color: "#333",
-                            margin: "0 0 0.5rem 0",
-                            fontSize: "1rem",
-                            borderBottom: "1px solid #eee",
-                            paddingBottom: "3px",
-                          }}
-                        >
-                          📌 Available Electives
-                        </h4>
-                        {scout.availableAdventures.length === 0 ? (
-                          <p
-                            style={{
-                              fontSize: "0.85rem",
-                              color: "#666",
-                              fontStyle: "italic",
-                              margin: "0 0 1rem 0",
-                            }}
-                          >
-                            No remaining available electives.
-                          </p>
-                        ) : (
-                          <div
-                            style={{
-                              display: "grid",
-                              gridTemplateColumns:
-                                "repeat(auto-fill, minmax(200px, 1fr))",
-                              gap: "12px",
-                              marginBottom: "1rem",
-                            }}
-                          >
-                            {scout.availableAdventures.map((adv, aIdx) => {
-                              return (
-                                <div
-                                  key={aIdx}
-                                  className="adventure-card"
-                                  style={{
-                                    background: "#f8f9fa",
-                                    border: "1px solid #e2e8f0",
-                                    borderRadius: "6px",
-                                    padding: "12px",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    alignItems: "stretch", // Lets children span the full width of the card
-                                    justifyContent: "space-between",
-                                    gap: "10px",
-                                  }}
-                                >
-                                  <AdventureTitle rank={rank} adventure={adv} />
-
-                                  <div
-                                    style={{
-                                      display: "flex",
-                                      justifyContent: "center",
-                                    }}
-                                  >
-                                    <AdventureQRCode adventure={adv} />
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Completed Adventures */}
-                      <div>
-                        <h4
-                          style={{
-                            color: "#333",
-                            margin: "0 0 0.5rem 0",
-                            fontSize: "1rem",
-                            borderBottom: "1px solid #eee",
-                            paddingBottom: "3px",
-                          }}
-                        >
-                          🎉 Completed
-                        </h4>
-                        {scout.completedAdventures.length === 0 ? (
-                          <p
-                            style={{
-                              fontSize: "0.85rem",
-                              color: "#666",
-                              fontStyle: "italic",
-                              margin: 0,
-                            }}
-                          >
-                            No adventures completed yet.
-                          </p>
-                        ) : (
-                          <div
-                            style={{
-                              display: "grid",
-                              gridTemplateColumns:
-                                "repeat(auto-fill, minmax(200px, 1fr))",
-                              gap: "12px",
-                            }}
-                          >
-                            {scout.completedAdventures.map((adv, aIdx) => {
-                              return (
-                                <div
-                                  key={aIdx}
-                                  className="adventure-card"
-                                  style={{
-                                    background: "#f8f9fa",
-                                    border: "1px solid #e2e8f0",
-                                    borderRadius: "6px",
-                                    padding: "12px",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "10px",
-                                  }}
-                                >
-                                  <AdventureTitle rank={rank} adventure={adv} />
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                      scout={scout}
+                      cardRef={cardRef}
+                      denLogoPath={denLogoPath}
+                      rank={rank}
+                    />
                   );
                 })}
               </div>
