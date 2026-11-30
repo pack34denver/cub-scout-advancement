@@ -10,19 +10,9 @@ export interface AdventureRequirements {
 }
 
 // A single requirement within an adventure, as loaded from requirements.json.
-export type RequirementsType = Record<
-  string,
-  Record<string, AdventureRequirements>
->;
+export type RequirementsType = Record<string, Record<string, AdventureRequirements>>;
 
-const denNames = [
-  "Lion",
-  "Tiger",
-  "Wolf",
-  "Bear",
-  "Webelos",
-  "Arrow of Light",
-] as const;
+const denNames = ["Lion", "Tiger", "Wolf", "Bear", "Webelos", "Arrow of Light"] as const;
 export type DenName = (typeof denNames)[number];
 
 // Representation of an individual Scout
@@ -71,10 +61,7 @@ const ADVENTURE_AWARDED_MARKERS = new Set([
   "CompletedAwarded",
 ]);
 
-const _normalize_rank_header = (
-  label: string,
-  jsonRanks: Set<string>,
-): string | null => {
+const _normalize_rank_header = (label: string, jsonRanks: Set<string>): string | null => {
   const s = label.trim();
   if (!s) return null;
 
@@ -152,12 +139,7 @@ const fixAdvancementReport = (csv: string): string => {
     if (next === '"') {
       fixed += '""';
       i++;
-    } else if (
-      next === "," ||
-      next === "\n" ||
-      next === "\r" ||
-      next === undefined
-    ) {
+    } else if (next === "," || next === "\n" || next === "\r" || next === undefined) {
       fixed += '"';
       inQuotedField = false;
     } else {
@@ -168,9 +150,7 @@ const fixAdvancementReport = (csv: string): string => {
   return fixed;
 };
 
-export const loadAdvancement = async (
-  advancementReportContent: string,
-): Promise<string[][]> => {
+export const loadAdvancement = async (advancementReportContent: string): Promise<string[][]> => {
   const { data: rows, errors } = Papa.parse<string[]>(
     fixAdvancementReport(advancementReportContent),
     {
@@ -191,9 +171,7 @@ export const loadAdvancement = async (
   return rows;
 };
 
-export const parseAdvancement = async (
-  advancementReport: string[][],
-): Promise<Array<Scout>> => {
+export const parseAdvancement = async (advancementReport: string[][]): Promise<Array<Scout>> => {
   const reqsData = loadRequirements();
   const jsonRanks = new Set(Object.keys(reqsData));
 
@@ -202,17 +180,12 @@ export const parseAdvancement = async (
     adventuresByRank[rank] = Object.values(advMap);
   }
 
-  const scoutNames = (advancementReport[0] || [])
-    .map((c) => String(c).trim())
-    .slice(1);
-  const nextRanks = (advancementReport[1] || [])
-    .map((c) => String(c).trim())
-    .slice(1);
+  const scoutNames = (advancementReport[0] || []).map((c) => String(c).trim()).slice(1);
+  const nextRanks = (advancementReport[1] || []).map((c) => String(c).trim()).slice(1);
 
   const scouts: Array<Scout> = scoutNames.map((name, idx) => {
     const rawRank = nextRanks[idx] || "Arrow of Light";
-    const normalizedRank = (_normalize_rank_header(rawRank, jsonRanks) ||
-      rawRank) as DenName;
+    const normalizedRank = (_normalize_rank_header(rawRank, jsonRanks) || rawRank) as DenName;
     return {
       name,
       nextRank: normalizedRank,
@@ -257,20 +230,13 @@ export const parseAdvancement = async (
           if (!scoutName) continue;
 
           const cell = String(row[i] || "").trim();
-          if (
-            ADVENTURE_AWARDED_MARKERS.has(cell) ||
-            COMPLETED_MARKERS.has(cell)
-          ) {
-            if (!adventureApproved[scoutName])
-              adventureApproved[scoutName] = {};
+          if (ADVENTURE_AWARDED_MARKERS.has(cell) || COMPLETED_MARKERS.has(cell)) {
+            if (!adventureApproved[scoutName]) adventureApproved[scoutName] = {};
             adventureApproved[scoutName][currentAdventure.name] = true;
 
             if (completion[scoutName]?.[currentAdventure.name]) {
-              for (const reqId of Object.keys(
-                completion[scoutName][currentAdventure.name],
-              )) {
-                completion[scoutName][currentAdventure.name][reqId] =
-                  "completed";
+              for (const reqId of Object.keys(completion[scoutName][currentAdventure.name])) {
+                completion[scoutName][currentAdventure.name][reqId] = "completed";
               }
             }
           }
@@ -286,11 +252,7 @@ export const parseAdvancement = async (
       continue;
     }
 
-    const match = _find_adventure_for_label(
-      firstCol,
-      adventuresByRank,
-      currentRank,
-    );
+    const match = _find_adventure_for_label(firstCol, adventuresByRank, currentRank);
     if (match) {
       const [matchedRank, matchedAdv] = match;
       currentRank = matchedRank;
@@ -306,9 +268,7 @@ export const parseAdvancement = async (
           adventureApproved[scoutName][currentAdventure.name] = true;
 
           if (completion[scoutName]?.[currentAdventure.name]) {
-            for (const reqId of Object.keys(
-              completion[scoutName][currentAdventure.name],
-            )) {
+            for (const reqId of Object.keys(completion[scoutName][currentAdventure.name])) {
               completion[scoutName][currentAdventure.name][reqId] = "completed";
             }
           }
@@ -355,15 +315,11 @@ export const parseAdvancement = async (
     rankAdventures.forEach((adv) => {
       const reqStatus = completion[scout.name]?.[adv.name] || {};
       const reqKeys = Object.keys(adv.requirements || {});
-      const completedCount = reqKeys.filter(
-        (k) => reqStatus[k] === "completed",
-      ).length;
+      const completedCount = reqKeys.filter((k) => reqStatus[k] === "completed").length;
       const isApproved = adventureApproved[scout.name]?.[adv.name] || false;
-      const allDone =
-        isApproved || (reqKeys.length > 0 && completedCount === reqKeys.length);
+      const allDone = isApproved || (reqKeys.length > 0 && completedCount === reqKeys.length);
 
-      const inProgress =
-        !allDone && (adv.type === "required" || completedCount > 0);
+      const inProgress = !allDone && (adv.type === "required" || completedCount > 0);
 
       if (allDone) {
         scout.completedAdventures.push(adv);
@@ -373,9 +329,7 @@ export const parseAdvancement = async (
           url: adv.url,
           type: adv.type,
           requirements: Object.fromEntries(
-            Object.entries(adv.requirements).filter(
-              ([key]) => reqStatus[key] !== "completed",
-            ),
+            Object.entries(adv.requirements).filter(([key]) => reqStatus[key] !== "completed"),
           ),
         };
         scout.inProgressAdventures.push(inProgressAdventure);

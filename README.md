@@ -1,73 +1,31 @@
-# React + TypeScript + Vite
+# Cub Scout Advancement Reporting
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A browser-based Vite and React web application that converts Scoutbook custom advancement CSV exports into printable US Letter PDF reports for individual Scouts and full Dens. All CSV parsing and PDF generation run locally in the browser.
 
-Currently, two official plugins are available:
+## What It Does
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Parses Scoutbook CSV exports:** Reads CSV files using `papaparse` and groups Scouts by Den (`nextRank`) into **In Progress** (with numbered requirements and QR codes), **Available Electives** (with QR codes), and **Completed** adventures.
+- **Generates individual Scout PDFs:** Builds a US Letter (`8.5" x 11"`, `0.5"` margins) PDF per Scout with den and adventure emblems, requirement text, and QR links.
+- **Builds even-page Den PDFs for double-sided printing:** Merges all Scouts in a Den into a single PDF and appends a blank page to any Scout whose report has an odd page count so each Scout starts cleanly on a new front page.
 
-## React Compiler
+## Development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Prerequisites and Setup
 
-## Expanding the ESLint configuration
+Install dependencies:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
+```bash
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+### Available Scripts
 
-```js
-// eslint.config.js
-import reactX from "eslint-plugin-react-x";
-import reactDom from "eslint-plugin-react-dom";
-
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs["recommended-typescript"],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
-```
+| Command             | Description                                                        |
+| :------------------ | :----------------------------------------------------------------- |
+| `npm run dev`       | Start the Vite development server                                  |
+| `npm run build`     | Type-check with `tsc -b` and build the production bundle with Vite |
+| `npm run preview`   | Preview the production build locally                               |
+| `npm run test`      | Run unit and component tests with Vitest                           |
+| `npm run lint`      | Lint the codebase with `oxlint`                                    |
+| `npm run fmt`       | Format code with `oxfmt`                                           |
+| `npm run fmt:check` | Verify formatting with `oxfmt --check`                             |

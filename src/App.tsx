@@ -1,26 +1,55 @@
 import "./App.css";
 import { loadAdvancement, parseAdvancement } from "./parser";
 import type { AdventureRequirements, Scout } from "./parser";
-import { useRef, useState, useLayoutEffect } from "react";
+import { downloadDenPdf, downloadScoutPdf } from "./pdfGenerator";
+import { useRef, useState } from "react";
 import type { JSX } from "react";
 import QRCode from "react-qr-code";
-import { useReactToPrint } from "react-to-print";
+
+// Helper to derive den logo filename
+const getDenLogoName = (rankName: string) => {
+  return rankName
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+};
+
+// Helper to derive adventure image filename
+const getAdventureImageFilename = (rank: string, advName: string): string => {
+  const cleanRankName = rank.toLowerCase().trim().replaceAll(" ", "-");
+  const cleanName = advName
+    .replace(/\s*\([^)]+\)\s*$/, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return new URL(`./assets/img/${cleanRankName}/${cleanName}.png`, import.meta.url).href;
+};
 
 interface PrintScoutButtonProps {
-  cardRef: React.RefObject<HTMLDivElement | null>;
-  scoutName: string;
+  scout: Scout;
+  rank: string;
+  denLogoPath: string;
 }
 
-const PrintScoutButton = ({ cardRef, scoutName }: PrintScoutButtonProps) => {
-  const handlePrint = useReactToPrint({
-    contentRef: cardRef,
-    documentTitle: `${scoutName.replace(/\s+/g, "_")}_advancement`,
-  });
+const PrintScoutButton = ({ scout, rank, denLogoPath }: PrintScoutButtonProps) => {
+  const [exporting, setExporting] = useState(false);
+
+  const handleClick = async () => {
+    try {
+      setExporting(true);
+      await downloadScoutPdf(scout, rank, denLogoPath, getAdventureImageFilename);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <button
       type="button"
-      onClick={() => handlePrint()}
+      disabled={exporting}
+      onClick={handleClick}
       style={{
         padding: "0.35rem 0.75rem",
         margin: 0,
@@ -28,146 +57,48 @@ const PrintScoutButton = ({ cardRef, scoutName }: PrintScoutButtonProps) => {
         lineHeight: 1.2,
         alignSelf: "center",
         flexShrink: 0,
-        cursor: "pointer",
+        cursor: exporting ? "wait" : "pointer",
       }}
     >
-      🖨️ Print
+      {exporting ? "⏳ Building PDF..." : "📄 Download PDF"}
     </button>
   );
 };
-
-// US Letter is 11in tall. With 0.5in top + 0.5in bottom margins = 10in printable height.
-// At standard 96 CSS px/in, 10in ≈ 960px (adjust buffer if your DPI scaling differs).
-const PRINTABLE_PAGE_HEIGHT_PX = 960;
-const SAFETY_BUFFER_PX = 24;
-const COLUMNS_PER_ROW = 3;
 
 interface PrintDenButtonProps {
   rank: string;
   denScouts: Scout[];
   denLogoPath: string;
-  getCardRef: (
-    scout: Scout,
-    idx: number,
-  ) => React.RefObject<HTMLDivElement | null>;
 }
 
-const PrintDenButton = ({
-  rank,
-  denScouts,
-  denLogoPath,
-  getCardRef,
-}: PrintDenButtonProps) => {
-  const denPrintRef = useRef<HTMLDivElement>(null);
-  const scoutItemRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const hasTriggeredPrintRef = useRef(false);
-  const [spacerHeights, setSpacerHeights] = useState<number[]>([]);
-  const [isPreparingPrint, setIsPreparingPrint] = useState(false);
+const PrintDenButton = ({ rank, denScouts, denLogoPath }: PrintDenButtonProps) => {
+  const [exporting, setExporting] = useState(false);
 
-  const handlePrintDen = useReactToPrint({
-    contentRef: denPrintRef,
-    documentTitle: `${rank.replace(/\s+/g, "_")}_den_advancement`,
-    onAfterPrint: () => {
-      hasTriggeredPrintRef.current = false;
-      setIsPreparingPrint(false);
-      setSpacerHeights([]);
-    },
-  });
-
-  useLayoutEffect(() => {
-    if (!isPreparingPrint || hasTriggeredPrintRef.current) return;
-
-    hasTriggeredPrintRef.current = true;
-    const frameId = requestAnimationFrame(() => {
-      handlePrintDen();
-    });
-
-    return () => cancelAnimationFrame(frameId);
-  }, [isPreparingPrint, spacerHeights, handlePrintDen]);
-
-  const handleClick = () => {
-    const nextSpacers = denScouts.map((_, idx) => {
-      const el = scoutItemRefs.current[idx];
-      if (!el) return 0;
-
-      const contentHeightPx = el.getBoundingClientRect().height;
-      const estimatedPages = Math.max(
-        1,
-        Math.ceil(
-          (contentHeightPx + SAFETY_BUFFER_PX) / PRINTABLE_PAGE_HEIGHT_PX,
-        ),
-      );
-
-      return estimatedPages % 2 === 1 ? PRINTABLE_PAGE_HEIGHT_PX : 0;
-    });
-
-    hasTriggeredPrintRef.current = false;
-    setSpacerHeights(nextSpacers);
-    setIsPreparingPrint(true);
+  const handleClick = async () => {
+    try {
+      setExporting(true);
+      await downloadDenPdf(rank, denScouts, denLogoPath, getAdventureImageFilename);
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={handleClick}
-        style={{
-          margin: 0,
-          padding: "0.35rem 0.75rem",
-          fontSize: "0.85rem",
-          lineHeight: 1.2,
-          flexShrink: 0,
-          cursor: "pointer",
-        }}
-      >
-        🖨️ Print Den ({denScouts.length})
-      </button>
-
-      {/* Positioned off-screen at Letter content width (8.5in - 2 * 0.5in = 7.5in) */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "fixed",
-          left: "-99999px",
-          top: 0,
-          width: "7.5in",
-        }}
-      >
-        <div ref={denPrintRef} className="den-print-batch">
-          {denScouts.map((scout, idx) => {
-            const extraSpacerPx = spacerHeights[idx] || 0;
-
-            return (
-              <div
-                key={`${rank}-${scout.name}-${idx}`}
-                ref={(el) => {
-                  scoutItemRefs.current[idx] = el;
-                }}
-                className="den-scout-print-item"
-              >
-                <ScoutCard
-                  scout={scout}
-                  cardRef={getCardRef(scout, idx)}
-                  denLogoPath={denLogoPath}
-                  rank={rank}
-                  printThreeColGrid
-                />
-
-                {extraSpacerPx > 0 && (
-                  <div
-                    data-even-spacer="true"
-                    style={{
-                      height: `${extraSpacerPx}px`,
-                      width: "100%",
-                    }}
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </>
+    <button
+      type="button"
+      disabled={exporting}
+      onClick={handleClick}
+      style={{
+        margin: 0,
+        padding: "0.35rem 0.75rem",
+        fontSize: "0.85rem",
+        lineHeight: 1.2,
+        flexShrink: 0,
+        cursor: exporting ? "wait" : "pointer",
+      }}
+    >
+      {exporting ? "⏳ Building Den PDF..." : `📄 Download Den PDF`}
+    </button>
   );
 };
 
@@ -176,10 +107,7 @@ interface CsvLoaderButtonProps {
   buttonText?: string;
 }
 
-const CsvLoaderButton = ({
-  onFileLoaded,
-  buttonText = "Load CSV File",
-}: CsvLoaderButtonProps) => {
+const CsvLoaderButton = ({ onFileLoaded, buttonText = "Load CSV File" }: CsvLoaderButtonProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleButtonClick = () => {
@@ -218,30 +146,6 @@ const CsvLoaderButton = ({
   );
 };
 
-// Helper to derive den logo filename
-const getDenLogoName = (rankName: string) => {
-  return rankName
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-};
-
-// Helper to derive adventure image filename
-const getAdventureImageFilename = (rank: string, advName: string): string => {
-  const cleanRankName = rank.toLowerCase().trim().replaceAll(" ", "-");
-  const cleanName = advName
-    .replace(/\s*\([^)]+\)\s*$/, "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  return new URL(
-    `./assets/img/${cleanRankName}/${cleanName}.png`,
-    import.meta.url,
-  ).href;
-};
-
 const AdventureTitle = ({
   rank,
   adventure,
@@ -271,18 +175,12 @@ const AdventureTitle = ({
           flexShrink: 0,
         }}
       />
-      <span style={{ fontSize: "1.05rem", textAlign: "left" }}>
-        {adventure.name}
-      </span>
+      <span style={{ fontSize: "1.05rem", textAlign: "left" }}>{adventure.name}</span>
     </div>
   );
 };
 
-const AdventureQRCode = ({
-  adventure,
-}: {
-  adventure: AdventureRequirements;
-}): JSX.Element => {
+const AdventureQRCode = ({ adventure }: { adventure: AdventureRequirements }): JSX.Element => {
   return (
     <div
       style={{
@@ -300,12 +198,7 @@ const AdventureQRCode = ({
           height: "60px",
         }}
       >
-        <QRCode
-          value={adventure.url}
-          size={60}
-          fgColor="#000000"
-          bgColor="#ffffff"
-        />
+        <QRCode value={adventure.url} size={60} fgColor="#000000" bgColor="#ffffff" />
       </div>
       <a
         href={adventure.url}
@@ -330,10 +223,7 @@ interface AdventureCardProps {
   adventure: AdventureRequirements;
 }
 
-const InProgressAdventureCard = ({
-  rank,
-  adventure,
-}: AdventureCardProps): JSX.Element => (
+const InProgressAdventureCard = ({ rank, adventure }: AdventureCardProps): JSX.Element => (
   <div
     className="adventure-card"
     style={{
@@ -374,10 +264,7 @@ const InProgressAdventureCard = ({
   </div>
 );
 
-const AvailableElectiveCard = ({
-  rank,
-  adventure,
-}: AdventureCardProps): JSX.Element => (
+const AvailableElectiveCard = ({ rank, adventure }: AdventureCardProps): JSX.Element => (
   <div
     className="adventure-card"
     style={{
@@ -404,10 +291,7 @@ const AvailableElectiveCard = ({
   </div>
 );
 
-const CompletedAdventureCard = ({
-  rank,
-  adventure,
-}: AdventureCardProps): JSX.Element => (
+const CompletedAdventureCard = ({ rank, adventure }: AdventureCardProps): JSX.Element => (
   <div
     className="adventure-card"
     style={{
@@ -426,30 +310,16 @@ const CompletedAdventureCard = ({
 
 interface ScoutCardProps {
   scout: Scout;
-  cardRef: React.RefObject<HTMLDivElement | null>;
   denLogoPath: string;
   rank: string;
-  printThreeColGrid?: boolean;
 }
 
-const ScoutCard = ({
-  scout,
-  cardRef,
-  denLogoPath,
-  rank,
-  printThreeColGrid = false,
-}: ScoutCardProps): JSX.Element => {
-  const gridStyle = printThreeColGrid
-    ? {
-        display: "grid",
-        gridTemplateColumns: `repeat(${COLUMNS_PER_ROW}, minmax(0, 1fr))`,
-        gap: "12px",
-      }
-    : {
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-        gap: "12px",
-      };
+const ScoutCard = ({ scout, denLogoPath, rank }: ScoutCardProps): JSX.Element => {
+  const gridStyle = {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+    gap: "12px",
+  };
 
   const sectionTitleStyle = {
     color: "#333",
@@ -467,7 +337,6 @@ const ScoutCard = ({
 
   return (
     <div
-      ref={cardRef}
       className="scout-card"
       style={{
         background: "#ffffff",
@@ -517,18 +386,11 @@ const ScoutCard = ({
               color: "var(--primary, #2b6cb0)",
             }}
           >
-            {scout.name}{" "}
-            <span
-              style={{
-                fontSize: "0.9rem",
-                fontWeight: "normal",
-                color: "#718096",
-              }}
-            ></span>
+            {scout.name}
           </h3>
         </div>
 
-        <PrintScoutButton cardRef={cardRef} scoutName={scout.name} />
+        <PrintScoutButton scout={scout} rank={rank} denLogoPath={denLogoPath} />
       </div>
 
       {/* Pending / In Progress Adventures */}
@@ -566,10 +428,7 @@ const ScoutCard = ({
             No remaining available electives.
           </p>
         ) : (
-          <div
-            className="adventure-grid"
-            style={{ ...gridStyle, marginBottom: "1rem" }}
-          >
+          <div className="adventure-grid" style={{ ...gridStyle, marginBottom: "1rem" }}>
             {scout.availableAdventures.map((adv, aIdx) => (
               <AvailableElectiveCard key={aIdx} rank={rank} adventure={adv} />
             ))}
@@ -583,9 +442,7 @@ const ScoutCard = ({
           🎉 Completed
         </h4>
         {scout.completedAdventures.length === 0 ? (
-          <p style={{ ...emptyTextStyle, margin: 0 }}>
-            No adventures completed yet.
-          </p>
+          <p style={{ ...emptyTextStyle, margin: 0 }}>No adventures completed yet.</p>
         ) : (
           <div className="adventure-grid" style={gridStyle}>
             {scout.completedAdventures.map((adv, aIdx) => (
@@ -602,16 +459,6 @@ export default function App() {
   const [scouts, setScouts] = useState<Scout[] | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const scoutCardRefs = useRef<
-    Record<string, React.RefObject<HTMLDivElement | null>>
-  >({});
-
-  const getScoutCardRef = (key: string) => {
-    if (!scoutCardRefs.current[key]) {
-      scoutCardRefs.current[key] = { current: null };
-    }
-    return scoutCardRefs.current[key];
-  };
 
   const handleFileLoaded = async (csvText: string) => {
     try {
@@ -668,22 +515,15 @@ export default function App() {
             buttonText="Select Scoutbook CSV Report"
           />
           {loading && (
-            <p style={{ marginTop: "1rem", color: "#3182ce" }}>
-              Processing advancement report...
-            </p>
+            <p style={{ marginTop: "1rem", color: "#3182ce" }}>Processing advancement report...</p>
           )}
-          {error && (
-            <p style={{ marginTop: "1rem", color: "red" }}>Error: {error}</p>
-          )}
+          {error && <p style={{ marginTop: "1rem", color: "red" }}>Error: {error}</p>}
         </div>
       )}
 
       {scouts && (
         <div style={{ marginBottom: "2rem", textAlign: "center" }}>
-          <button
-            onClick={handleReset}
-            style={{ padding: "0.5rem 1rem", cursor: "pointer" }}
-          >
+          <button onClick={handleReset} style={{ padding: "0.5rem 1rem", cursor: "pointer" }}>
             Upload Another Report
           </button>
           <p style={{ marginTop: "0.5rem", fontWeight: "bold" }}>
@@ -695,10 +535,7 @@ export default function App() {
       {scouts &&
         Object.entries(scoutsByDen).map(([rank, denScouts]) => {
           const denLogoKey = getDenLogoName(rank);
-          const denLogoPath = new URL(
-            `./assets/img/logos/${denLogoKey}.png`,
-            import.meta.url,
-          ).href;
+          const denLogoPath = new URL(`./assets/img/logos/${denLogoKey}.png`, import.meta.url).href;
 
           return (
             <section key={rank} style={{ marginBottom: "2.5rem" }}>
@@ -725,14 +562,7 @@ export default function App() {
                   }}
                 />
                 {rank} ({denScouts.length} scouts)
-                <PrintDenButton
-                  rank={rank}
-                  denScouts={denScouts}
-                  denLogoPath={denLogoPath}
-                  getCardRef={(_, sIdx) =>
-                    getScoutCardRef(`${rank}-${denScouts[sIdx].name}-${sIdx}`)
-                  }
-                />
+                <PrintDenButton rank={rank} denScouts={denScouts} denLogoPath={denLogoPath} />
               </h2>
 
               <div
@@ -745,15 +575,8 @@ export default function App() {
               >
                 {denScouts.map((scout, sIdx) => {
                   const scoutKey = `${rank}-${scout.name}-${sIdx}`;
-                  const cardRef = getScoutCardRef(scoutKey);
                   return (
-                    <ScoutCard
-                      key={scoutKey}
-                      scout={scout}
-                      cardRef={cardRef}
-                      denLogoPath={denLogoPath}
-                      rank={rank}
-                    />
+                    <ScoutCard key={scoutKey} scout={scout} denLogoPath={denLogoPath} rank={rank} />
                   );
                 })}
               </div>
@@ -774,42 +597,30 @@ export default function App() {
           <ul style={{ fontSize: "0.9rem", color: "#4a5568" }}>
             <li>
               In Scoutbook, open{" "}
-              <a
-                href="https://advancements.scouting.org/reports#custom"
-                target="_blank"
-              >
+              <a href="https://advancements.scouting.org/reports#custom" target="_blank">
                 Reports Custom Reports
               </a>
               .
             </li>
+            <li>Click "+ New Report", and then select "New Custom Report (Report Builder)".</li>
             <li>
-              Click "+ New Report", and then select "New Custom Report (Report
-              Builder)".
+              Include from Settings: "Show Empty Requirements", "Show Requirement Descriptions",
+              "Show CS Adventure Requirements", "Show Next Rank".
             </li>
             <li>
-              Include from Settings: "Show Empty Requirements", "Show
-              Requirement Descriptions", "Show CS Adventure Requirements", "Show
-              Next Rank".
-            </li>
-            <li>
-              Include from Selections: "Rank Status", "Rank Requirements",
-              "Required Adventures", "Elective Adventures".
+              Include from Selections: "Rank Status", "Rank Requirements", "Required Adventures",
+              "Elective Adventures".
             </li>
             <li>Include the Scouts that you'd like to get a report for.</li>
             <li>
-              Save under a "Report Title" you'd remember, and Run (if it fails,
-              try selecting fewer scouts/just one Den)
+              Save under a "Report Title" you'd remember, and Run (if it fails, try selecting fewer
+              scouts/just one Den)
             </li>
-            <li>
-              Once the report is generated, download the CSV version, and upload
-              it here.
-            </li>
+            <li>Once the report is generated, download the CSV version, and upload it here.</li>
           </ul>
           <figure style={{ margin: "1.25rem 0 0 0", textAlign: "center" }}>
             <img
-              src={
-                new URL("./assets/img/report-options.png", import.meta.url).href
-              }
+              src={new URL("./assets/img/report-options.png", import.meta.url).href}
               alt="Scoutbook Custom Report Builder settings and selection checkboxes"
               style={{
                 maxWidth: "100%",
