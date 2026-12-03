@@ -125,7 +125,7 @@ const ensureSpace = (ctx: PdfContext, neededHeight: number) => {
   }
 };
 
-const drawScoutHeader = (ctx: PdfContext, scoutName: string, rank: string) => {
+const drawScoutHeader = (ctx: PdfContext, scoutName: string) => {
   ensureSpace(ctx, 42);
 
   let xCursor = MARGIN;
@@ -146,14 +146,6 @@ const drawScoutHeader = (ctx: PdfContext, scoutName: string, rank: string) => {
     size: 15,
     font: ctx.fontBold,
     color: PRIMARY_BLUE,
-  });
-
-  ctx.page.drawText(rank, {
-    x: PAGE_WIDTH - MARGIN - ctx.fontRegular.widthOfTextAtSize(rank, 10),
-    y: ctx.y - 14,
-    size: 10,
-    font: ctx.fontRegular,
-    color: TEXT_MUTED,
   });
 
   ctx.y -= 28;
@@ -453,7 +445,7 @@ export const buildSingleScoutPdf = async (
     qrCache: new Map(),
   };
 
-  drawScoutHeader(ctx, scout.name, rank);
+  drawScoutHeader(ctx, scout.name);
 
   // In Progress
   drawSectionHeading(ctx, "In Progress");
