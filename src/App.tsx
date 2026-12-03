@@ -903,6 +903,21 @@ export default function App() {
               }}
             />
           </figure>
+          <h3>Example report</h3>
+          <figure style={{ margin: "1.25rem 0 0 0", textAlign: "center" }}>
+            <img
+              src={
+                new URL("./assets/img/example-report.png", import.meta.url).href
+              }
+              alt="Example report for one Tiger Scout"
+              style={{
+                maxWidth: "100%",
+                height: "auto",
+                borderRadius: "6px",
+                border: "1px solid #cbd5e0",
+              }}
+            />
+          </figure>
         </section>
       )}
       <footer
