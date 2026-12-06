@@ -637,11 +637,6 @@ export default function App() {
     setScouts(DEMO_SCOUTS);
   };
 
-  const handleReset = () => {
-    setScouts(null);
-    setError(null);
-  };
-
   // Group scouts by nextRank (Den)
   const scoutsByDen = scouts
     ? scouts.reduce(
@@ -670,47 +665,40 @@ export default function App() {
         <p>Transform Scoutbook-generated CSV files into advancement reports.</p>
       </header>
 
-      {!scouts && (
+      <div
+        style={{
+          textAlign: "center",
+          marginBottom: "2rem",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "0.75rem",
+        }}
+      >
         <div
           style={{
-            textAlign: "center",
-            marginBottom: "2rem",
             display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
+            flexWrap: "wrap",
+            justifyContent: "center",
             gap: "0.75rem",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "center",
-              gap: "0.75rem",
-            }}
-          >
-            <CsvLoaderButton
-              onFileLoaded={handleFileLoaded}
-              buttonText="Select Scoutbook CSV Report"
-            />
-            <button type="button" onClick={handleLoadDemo} style={{ cursor: "pointer" }}>
-              🧪 Try Demo Report
-            </button>
-          </div>
-          {loading && (
-            <p style={{ marginTop: "0.25rem", color: "#3182ce" }}>
-              Processing advancement report...
-            </p>
-          )}
-          {error && <p style={{ marginTop: "0.25rem", color: "red" }}>Error: {error}</p>}
+          <CsvLoaderButton
+            onFileLoaded={handleFileLoaded}
+            buttonText="Select Scoutbook CSV Report"
+          />
+          <button type="button" onClick={handleLoadDemo} style={{ cursor: "pointer" }}>
+            🧪 Try Demo Report
+          </button>
         </div>
-      )}
+        {loading && (
+          <p style={{ marginTop: "0.25rem", color: "#3182ce" }}>Processing advancement report...</p>
+        )}
+        {error && <p style={{ marginTop: "0.25rem", color: "red" }}>Error: {error}</p>}
+      </div>
 
       {scouts && (
         <div style={{ marginBottom: "2rem", textAlign: "center" }}>
-          <button onClick={handleReset} style={{ padding: "0.5rem 1rem", cursor: "pointer" }}>
-            Upload Another Report
-          </button>
           <p style={{ marginTop: "0.5rem", fontWeight: "bold" }}>
             {scouts.length} Scouts analyzed successfully.
           </p>
@@ -746,7 +734,8 @@ export default function App() {
                     e.target.style.display = "none";
                   }}
                 />
-                {rank} ({denScouts.length} Scout{denScouts.length == 1 ? "" : "s"})
+                {rank} ({denScouts.length} Scout
+                {denScouts.length == 1 ? "" : "s"})
                 <PrintDenButton rank={rank} denScouts={denScouts} denLogoPath={denLogoPath} />
               </h2>
 
