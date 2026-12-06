@@ -13,7 +13,7 @@ const DEMO_SCOUTS: Scout[] = [
     inProgressAdventures: [
       {
         name: "Team Tiger",
-        type: 'required',
+        type: "required",
         url: "https://www.scouting.org/cub-scout-adventures/team-tiger",
         requirements: {
           "1": "Play a game with your den, or family members, that has a set of rules. Discuss why rules are important to the game you are playing.",
@@ -24,7 +24,7 @@ const DEMO_SCOUTS: Scout[] = [
       },
       {
         name: "Tiger Circles",
-        type: 'required',
+        type: "required",
         url: "https://www.scouting.org/cub-scout-adventures/tiger-circles",
         requirements: {
           "1": "With your parent or legal guardian talk about your family's faith traditions.  Identify three holidays or celebrations that are part of your family's faith traditions. Draw a picture of your favorite family's faith tradition holiday or celebration.",
@@ -36,19 +36,19 @@ const DEMO_SCOUTS: Scout[] = [
     availableAdventures: [
       {
         name: "Champions for Nature (Tiger)",
-        type: 'elective',
+        type: "elective",
         url: "https://www.scouting.org/cub-scout-adventures/champions-for-nature-tiger",
         requirements: {},
       },
       {
         name: "Sky is the Limit",
-        type: 'elective',
+        type: "elective",
         url: "https://www.scouting.org/cub-scout-adventures/sky-is-the-limit",
         requirements: {},
       },
       {
         name: "Rolling Tigers",
-        type: 'elective',
+        type: "elective",
         url: "https://www.scouting.org/cub-scout-adventures/rolling-tigers",
         requirements: {},
       },
@@ -56,13 +56,13 @@ const DEMO_SCOUTS: Scout[] = [
     completedAdventures: [
       {
         name: "Tiger Bites",
-        type: 'required',
+        type: "required",
         url: "https://www.scouting.org/cub-scout-adventures/tiger-bites",
         requirements: {},
       },
       {
         name: "Tiger's Roar",
-        type: 'required',
+        type: "required",
         url: "https://www.scouting.org/cub-scout-adventures/tigers-roar",
         requirements: {},
       },
@@ -74,7 +74,7 @@ const DEMO_SCOUTS: Scout[] = [
     inProgressAdventures: [
       {
         name: "Tigers in the Wild",
-        type: 'elective',
+        type: "elective",
         url: "https://www.scouting.org/cub-scout-adventures/tigers-in-the-wild",
         requirements: {
           "1": "Identify the Cub Scout Six Essentials. Show what you do with each item.",
@@ -88,13 +88,13 @@ const DEMO_SCOUTS: Scout[] = [
     availableAdventures: [
       {
         name: "Floats And Boats",
-        type: 'elective',
+        type: "elective",
         url: "https://www.scouting.org/cub-scout-adventures/floats-and-boats",
         requirements: {},
       },
       {
         name: "Safe And Smart",
-        type: 'elective',
+        type: "elective",
         url: "https://www.scouting.org/cub-scout-adventures/safe-and-smart",
         requirements: {},
       },
@@ -102,7 +102,7 @@ const DEMO_SCOUTS: Scout[] = [
     completedAdventures: [
       {
         name: "Team Tiger",
-        type: 'required',
+        type: "required",
         url: "https://www.scouting.org/cub-scout-adventures/team-tiger",
         requirements: {},
       },
@@ -114,7 +114,7 @@ const DEMO_SCOUTS: Scout[] = [
     inProgressAdventures: [
       {
         name: "Council Fire",
-        type: 'required',
+        type: "required",
         url: "https://www.scouting.org/cub-scout-adventures/council-fire",
         requirements: {
           "1": "Learn how to properly care for and fold the United States flag. With your den or pack, participate in a flag ceremony.",
@@ -127,7 +127,7 @@ const DEMO_SCOUTS: Scout[] = [
       },
       {
         name: "Paws on the Path",
-        type: 'required',
+        type: "required",
         url: "https://www.scouting.org/cub-scout-adventures/paws-on-the-path",
         requirements: {
           "1": "Identify the Cub Scout Six Essentials. Show what you do with each item.",
@@ -141,13 +141,13 @@ const DEMO_SCOUTS: Scout[] = [
     availableAdventures: [
       {
         name: "Safety in Numbers",
-        type: 'required',
+        type: "required",
         url: "https://www.scouting.org/cub-scout-adventures/safety-in-numbers",
         requirements: {},
       },
       {
         name: "Footsteps",
-        type: 'required',
+        type: "required",
         url: "https://www.scouting.org/cub-scout-adventures/footsteps",
         requirements: {},
       },
@@ -155,7 +155,7 @@ const DEMO_SCOUTS: Scout[] = [
     completedAdventures: [
       {
         name: "Running With the Pack",
-        type: 'required',
+        type: "required",
         url: "https://www.scouting.org/cub-scout-adventures/running-with-the-pack",
         requirements: {},
       },
@@ -181,10 +181,7 @@ const getAdventureImageFilename = (rank: string, advName: string): string => {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
-  return new URL(
-    `./assets/img/${cleanRankName}/${cleanName}.png`,
-    import.meta.url,
-  ).href;
+  return new URL(`./assets/img/${cleanRankName}/${cleanName}.png`, import.meta.url).href;
 };
 
 interface PrintScoutButtonProps {
@@ -193,22 +190,13 @@ interface PrintScoutButtonProps {
   denLogoPath: string;
 }
 
-const PrintScoutButton = ({
-  scout,
-  rank,
-  denLogoPath,
-}: PrintScoutButtonProps) => {
+const PrintScoutButton = ({ scout, rank, denLogoPath }: PrintScoutButtonProps) => {
   const [exporting, setExporting] = useState(false);
 
   const handleClick = async () => {
     try {
       setExporting(true);
-      await downloadScoutPdf(
-        scout,
-        rank,
-        denLogoPath,
-        getAdventureImageFilename,
-      );
+      await downloadScoutPdf(scout, rank, denLogoPath, getAdventureImageFilename);
     } finally {
       setExporting(false);
     }
@@ -240,22 +228,13 @@ interface PrintDenButtonProps {
   denLogoPath: string;
 }
 
-const PrintDenButton = ({
-  rank,
-  denScouts,
-  denLogoPath,
-}: PrintDenButtonProps) => {
+const PrintDenButton = ({ rank, denScouts, denLogoPath }: PrintDenButtonProps) => {
   const [exporting, setExporting] = useState(false);
 
   const handleClick = async () => {
     try {
       setExporting(true);
-      await downloadDenPdf(
-        rank,
-        denScouts,
-        denLogoPath,
-        getAdventureImageFilename,
-      );
+      await downloadDenPdf(rank, denScouts, denLogoPath, getAdventureImageFilename);
     } finally {
       setExporting(false);
     }
@@ -275,9 +254,7 @@ const PrintDenButton = ({
         cursor: exporting ? "wait" : "pointer",
       }}
     >
-      {exporting
-        ? "⏳ Building Den PDF..."
-        : `📄 Download Den PDF (${denScouts.length})`}
+      {exporting ? "⏳ Building Den PDF..." : `📄 Download Den PDF (${denScouts.length})`}
     </button>
   );
 };
@@ -287,10 +264,7 @@ interface CsvLoaderButtonProps {
   buttonText?: string;
 }
 
-const CsvLoaderButton = ({
-  onFileLoaded,
-  buttonText = "Load CSV File",
-}: CsvLoaderButtonProps) => {
+const CsvLoaderButton = ({ onFileLoaded, buttonText = "Load CSV File" }: CsvLoaderButtonProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleButtonClick = () => {
@@ -358,18 +332,12 @@ const AdventureTitle = ({
           flexShrink: 0,
         }}
       />
-      <span style={{ fontSize: "1.05rem", textAlign: "left" }}>
-        {adventure.name}
-      </span>
+      <span style={{ fontSize: "1.05rem", textAlign: "left" }}>{adventure.name}</span>
     </div>
   );
 };
 
-const AdventureQRCode = ({
-  adventure,
-}: {
-  adventure: AdventureRequirements;
-}): JSX.Element => {
+const AdventureQRCode = ({ adventure }: { adventure: AdventureRequirements }): JSX.Element => {
   return (
     <div
       style={{
@@ -387,12 +355,7 @@ const AdventureQRCode = ({
           height: "60px",
         }}
       >
-        <QRCode
-          value={adventure.url}
-          size={60}
-          fgColor="#000000"
-          bgColor="#ffffff"
-        />
+        <QRCode value={adventure.url} size={60} fgColor="#000000" bgColor="#ffffff" />
       </div>
       <a
         href={adventure.url}
@@ -417,10 +380,7 @@ interface AdventureCardProps {
   adventure: AdventureRequirements;
 }
 
-const InProgressAdventureCard = ({
-  rank,
-  adventure,
-}: AdventureCardProps): JSX.Element => (
+const InProgressAdventureCard = ({ rank, adventure }: AdventureCardProps): JSX.Element => (
   <div
     className="adventure-card"
     style={{
@@ -461,10 +421,7 @@ const InProgressAdventureCard = ({
   </div>
 );
 
-const AvailableElectiveCard = ({
-  rank,
-  adventure,
-}: AdventureCardProps): JSX.Element => (
+const AvailableElectiveCard = ({ rank, adventure }: AdventureCardProps): JSX.Element => (
   <div
     className="adventure-card"
     style={{
@@ -491,10 +448,7 @@ const AvailableElectiveCard = ({
   </div>
 );
 
-const CompletedAdventureCard = ({
-  rank,
-  adventure,
-}: AdventureCardProps): JSX.Element => (
+const CompletedAdventureCard = ({ rank, adventure }: AdventureCardProps): JSX.Element => (
   <div
     className="adventure-card"
     style={{
@@ -517,11 +471,7 @@ interface ScoutCardProps {
   rank: string;
 }
 
-const ScoutCard = ({
-  scout,
-  denLogoPath,
-  rank,
-}: ScoutCardProps): JSX.Element => {
+const ScoutCard = ({ scout, denLogoPath, rank }: ScoutCardProps): JSX.Element => {
   const gridStyle = {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
@@ -635,10 +585,7 @@ const ScoutCard = ({
             No remaining available electives.
           </p>
         ) : (
-          <div
-            className="adventure-grid"
-            style={{ ...gridStyle, marginBottom: "1rem" }}
-          >
+          <div className="adventure-grid" style={{ ...gridStyle, marginBottom: "1rem" }}>
             {scout.availableAdventures.map((adv, aIdx) => (
               <AvailableElectiveCard key={aIdx} rank={rank} adventure={adv} />
             ))}
@@ -652,9 +599,7 @@ const ScoutCard = ({
           🎉 Completed
         </h4>
         {scout.completedAdventures.length === 0 ? (
-          <p style={{ ...emptyTextStyle, margin: 0 }}>
-            No adventures completed yet.
-          </p>
+          <p style={{ ...emptyTextStyle, margin: 0 }}>No adventures completed yet.</p>
         ) : (
           <div className="adventure-grid" style={gridStyle}>
             {scout.completedAdventures.map((adv, aIdx) => (
@@ -748,11 +693,7 @@ export default function App() {
               onFileLoaded={handleFileLoaded}
               buttonText="Select Scoutbook CSV Report"
             />
-            <button
-              type="button"
-              onClick={handleLoadDemo}
-              style={{ cursor: "pointer" }}
-            >
+            <button type="button" onClick={handleLoadDemo} style={{ cursor: "pointer" }}>
               🧪 Try Demo Report
             </button>
           </div>
@@ -761,18 +702,13 @@ export default function App() {
               Processing advancement report...
             </p>
           )}
-          {error && (
-            <p style={{ marginTop: "0.25rem", color: "red" }}>Error: {error}</p>
-          )}
+          {error && <p style={{ marginTop: "0.25rem", color: "red" }}>Error: {error}</p>}
         </div>
       )}
 
       {scouts && (
         <div style={{ marginBottom: "2rem", textAlign: "center" }}>
-          <button
-            onClick={handleReset}
-            style={{ padding: "0.5rem 1rem", cursor: "pointer" }}
-          >
+          <button onClick={handleReset} style={{ padding: "0.5rem 1rem", cursor: "pointer" }}>
             Upload Another Report
           </button>
           <p style={{ marginTop: "0.5rem", fontWeight: "bold" }}>
@@ -784,10 +720,7 @@ export default function App() {
       {scouts &&
         Object.entries(scoutsByDen).map(([rank, denScouts]) => {
           const denLogoKey = getDenLogoName(rank);
-          const denLogoPath = new URL(
-            `./assets/img/logos/${denLogoKey}.png`,
-            import.meta.url,
-          ).href;
+          const denLogoPath = new URL(`./assets/img/logos/${denLogoKey}.png`, import.meta.url).href;
 
           return (
             <section key={rank} style={{ marginBottom: "2.5rem" }}>
@@ -813,12 +746,8 @@ export default function App() {
                     e.target.style.display = "none";
                   }}
                 />
-                {rank} ({denScouts.length} Scout{denScouts.length == 1 ? "" : "s" })
-                <PrintDenButton
-                  rank={rank}
-                  denScouts={denScouts}
-                  denLogoPath={denLogoPath}
-                />
+                {rank} ({denScouts.length} Scout{denScouts.length == 1 ? "" : "s"})
+                <PrintDenButton rank={rank} denScouts={denScouts} denLogoPath={denLogoPath} />
               </h2>
 
               <div
@@ -832,12 +761,7 @@ export default function App() {
                 {denScouts.map((scout, sIdx) => {
                   const scoutKey = `${rank}-${scout.name}-${sIdx}`;
                   return (
-                    <ScoutCard
-                      key={scoutKey}
-                      scout={scout}
-                      denLogoPath={denLogoPath}
-                      rank={rank}
-                    />
+                    <ScoutCard key={scoutKey} scout={scout} denLogoPath={denLogoPath} rank={rank} />
                   );
                 })}
               </div>
@@ -858,42 +782,30 @@ export default function App() {
           <ul style={{ fontSize: "0.9rem", color: "#4a5568" }}>
             <li>
               In Scoutbook, open{" "}
-              <a
-                href="https://advancements.scouting.org/reports#custom"
-                target="_blank"
-              >
+              <a href="https://advancements.scouting.org/reports#custom" target="_blank">
                 Reports Custom Reports
               </a>
               .
             </li>
+            <li>Click "+ New Report", and then select "New Custom Report (Report Builder)".</li>
             <li>
-              Click "+ New Report", and then select "New Custom Report (Report
-              Builder)".
+              Include from Settings: "Show Empty Requirements", "Show Requirement Descriptions",
+              "Show CS Adventure Requirements", "Show Next Rank".
             </li>
             <li>
-              Include from Settings: "Show Empty Requirements", "Show
-              Requirement Descriptions", "Show CS Adventure Requirements", "Show
-              Next Rank".
-            </li>
-            <li>
-              Include from Selections: "Rank Status", "Rank Requirements",
-              "Required Adventures", "Elective Adventures".
+              Include from Selections: "Rank Status", "Rank Requirements", "Required Adventures",
+              "Elective Adventures".
             </li>
             <li>Include the Scouts that you'd like to get a report for.</li>
             <li>
-              Save under a "Report Title" you'd remember, and Run (if it fails,
-              try selecting fewer scouts/just one Den)
+              Save under a "Report Title" you'd remember, and Run (if it fails, try selecting fewer
+              scouts/just one Den)
             </li>
-            <li>
-              Once the report is generated, download the CSV version, and upload
-              it here.
-            </li>
+            <li>Once the report is generated, download the CSV version, and upload it here.</li>
           </ul>
           <figure style={{ margin: "1.25rem 0 0 0", textAlign: "center" }}>
             <img
-              src={
-                new URL("./assets/img/report-options.png", import.meta.url).href
-              }
+              src={new URL("./assets/img/report-options.png", import.meta.url).href}
               alt="Scoutbook Custom Report Builder settings and selection checkboxes"
               style={{
                 maxWidth: "100%",
@@ -906,9 +818,7 @@ export default function App() {
           <h3>Example report</h3>
           <figure style={{ margin: "1.25rem 0 0 0", textAlign: "center" }}>
             <img
-              src={
-                new URL("./assets/img/example-report.png", import.meta.url).href
-              }
+              src={new URL("./assets/img/example-report.png", import.meta.url).href}
               alt="Example report for one Tiger Scout"
               style={{
                 maxWidth: "100%",
