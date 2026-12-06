@@ -9,10 +9,10 @@ describe("loadRequirements", () => {
   test.for([
     { den: "Lion", numberOfAdventures: 20 },
     { den: "Tiger", numberOfAdventures: 23 },
-    { den: "Wolf", numberOfAdventures: 6 },
+    { den: "Wolf", numberOfAdventures: 26 },
     { den: "Bear", numberOfAdventures: 26 },
     { den: "Webelos", numberOfAdventures: 26 },
-    { den: "Arrow of Light", numberOfAdventures: 6 },
+    { den: "Arrow of Light", numberOfAdventures: 22 },
   ])("The $den Den has $numberOfAdventures adventures", (testCase: DenTestCase) => {
     const requirements = loadRequirements();
     const denRequirements = requirements[testCase.den] || [];
@@ -34,7 +34,7 @@ describe("loadAdvancement", () => {
 });
 
 describe("parseAdvancement", async () => {
-  test("something", async () => {
+  test("example advancement gets parsed", async () => {
     const { default: csv } = await import("./fixtures/example-report.csv?raw");
     const rows = await loadAdvancement(csv);
     const scouts = await parseAdvancement(rows);
@@ -42,11 +42,11 @@ describe("parseAdvancement", async () => {
     const wolf = scouts[0];
     expect(wolf.name).toBe("Alice Wolf");
 
-    expect(wolf.inProgressAdventures.length).toBe(2);
+    expect(wolf.inProgressAdventures.length).toBe(3);
     expect(wolf.inProgressAdventures[0].name).toBe("Running With the Pack");
     expect(Object.keys(wolf.inProgressAdventures[0].requirements).length).toBe(6);
-    expect(wolf.availableAdventures.length).toBe(0); // TODO: Change once we set all the reqs up
-    expect(wolf.completedAdventures.length).toBe(4);
+    expect(wolf.availableAdventures.length).toBe(18);
+    expect(wolf.completedAdventures.length).toBe(5);
 
     const webelo = scouts[3];
     expect(webelo.name).toBe("Dina Webelo");
