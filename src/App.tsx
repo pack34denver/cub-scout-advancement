@@ -813,7 +813,7 @@ export default function App() {
                     e.target.style.display = "none";
                   }}
                 />
-                {rank} ({denScouts.length} scouts)
+                {rank} ({denScouts.length} Scout{denScouts.length == 1 ? "" : "s" })
                 <PrintDenButton
                   rank={rank}
                   denScouts={denScouts}
