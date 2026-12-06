@@ -836,7 +836,7 @@ export default function App() {
           style={{ textDecoration: "none" }}
         >
           🤖 see source
-        </a>
+        </a> - All images are property of Scouting America
       </footer>
     </div>
   );
